@@ -7,334 +7,825 @@
 <title>Time Bank</title>
 
 <style>
-    * {
-        box-sizing: border-box;
-    }
+  :root {
+    color-scheme: dark;
+    --bg: #15171b;
+    --panel: #202329;
+    --panel-hover: #2b3038;
+    --border: #383e48;
+    --text: #e8eaf0;
+    --muted: #9299a5;
+    --accent: #70a7ff;
+    --green: #63c99a;
+    --red: #e47777;
+  }
 
-    body {
-        margin: 0;
-        min-height: 100vh;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        background: #181818;
-        color: #eee;
-        font-family: system-ui, sans-serif;
-    }
+  * { box-sizing: border-box; }
 
-    #timer {
-        font-size: clamp(3rem, 12vw, 6rem);
-        font-weight: 300;
-        font-variant-numeric: tabular-nums;
-        letter-spacing: 2px;
-        margin-bottom: 35px;
-    }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    display: flex;
+    justify-content: center;
+    padding: 28px 16px;
+  }
 
-    button {
-        border: none;
-        border-radius: 8px;
-        padding: 16px 50px;
-        font-size: 1.2rem;
-        font-weight: bold;
-        cursor: pointer;
-        color: white;
-    }
+  button, input { font: inherit; }
+  button { cursor: pointer; }
 
-    #toggle {
-        background: #c62828;
-        min-width: 220px;
-    }
+  .app {
+    width: 100%;
+    max-width: 520px;
+  }
 
-    #toggle.accrue {
-        background: #238636;
-    }
+  /* Timer selector */
 
-    #settingsButton {
-        position: fixed;
-        top: 20px;
-        right: 20px;
-        background: #333;
-        padding: 10px 16px;
-        font-size: 0.9rem;
-    }
+  .timer-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 2px 2px 12px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
 
-    #settings {
-        display: none;
-        position: fixed;
-        inset: 0;
-        background: #000a;
-        align-items: center;
-        justify-content: center;
-        padding: 20px;
-    }
+  .timer-tab {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--panel);
+    color: white;
+    padding: 9px 13px;
+    white-space: nowrap;
+    font-size: 14px;
+  }
 
-    .panel {
-        background: #292929;
-        padding: 25px;
-        border-radius: 12px;
-        width: 100%;
-        max-width: 360px;
-    }
+  .timer-tab.active {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
 
-    .panel h2 {
-        margin-top: 0;
-    }
+  .spending-dot {
+    display: none;
+    width: 8px;
+    height: 8px;
+    flex: 0 0 8px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 5px rgba(99, 201, 154, 0.6);
+  }
 
-    .panel label {
-        display: block;
-        margin-top: 18px;
-        font-size: 0.95rem;
-    }
+  .timer-tab.spending .spending-dot {
+    display: inline-block;
+  }
 
-    .panel input {
-        width: 100%;
-        margin-top: 7px;
-        padding: 10px;
-        background: #181818;
-        color: white;
-        border: 1px solid #555;
-        border-radius: 5px;
-        font-size: 1rem;
-    }
+  .add-button {
+    flex: 0 0 auto;
+    width: 38px;
+    height: 38px;
+    border: 1px dashed var(--border);
+    border-radius: 9px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 22px;
+    line-height: 1;
+  }
 
-    .panel button {
-        margin-top: 20px;
-        width: 100%;
-        padding: 12px;
-        font-size: 1rem;
-        background: #444;
-    }
+  .add-button:hover {
+    color: var(--text);
+    background: var(--panel-hover);
+  }
 
-    .panel button.primary {
-        background: #238636;
-    }
+  /* Main timer */
 
-    .hint {
-        color: #aaa;
-        font-size: 0.8rem;
-        margin-top: 5px;
-    }
+  .timer-content {
+    text-align: center;
+    padding-top: 42px;
+  }
+
+  .title-row {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 9px;
+    min-height: 38px;
+  }
+
+  .timer-title {
+    margin: 0;
+    font-size: 23px;
+    font-weight: 550;
+    overflow-wrap: anywhere;
+  }
+
+  .rename-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    padding: 5px;
+    line-height: 1;
+  }
+
+  .rename-button svg {
+    width: 17px;
+    height: 17px;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    fill: none;
+  }
+
+  .rename-button:hover { color: var(--text); }
+
+  .rename-input {
+    width: min(260px, 70%);
+    min-width: 100px;
+    border: 1px solid var(--accent);
+    border-radius: 7px;
+    background: var(--panel);
+    color: var(--text);
+    padding: 6px 9px;
+    text-align: center;
+    font-size: 21px;
+    outline: none;
+  }
+
+  .balance {
+    margin: 24px 0 8px;
+    font-size: clamp(42px, 11vw, 64px);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -2px;
+    white-space: nowrap;
+  }
+
+  .balance.negative { color: var(--red); }
+
+  .mode-label {
+    color: var(--muted);
+    font-size: 14px;
+    min-height: 22px;
+  }
+
+  .mode-label.spending { color: var(--green); }
+
+  /* Controls */
+
+  .controls {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 34px;
+  }
+
+  .control-button {
+    min-width: 112px;
+    padding: 12px 20px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--panel);
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .control-button:hover { background: var(--panel-hover); }
+
+  .control-button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #101923;
+  }
+
+  .control-button.primary:hover { background: #8ab7ff; }
+
+  .control-button.small {
+    min-width: 0;
+    padding: 10px 15px;
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .settings-button {
+    margin-top: 24px;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    padding: 8px 12px;
+    font-size: 14px;
+  }
+
+  .settings-button:hover { color: var(--text); }
+
+  /* Settings dialog */
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(0, 0, 0, 0.65);
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal {
+    width: 100%;
+    max-width: 390px;
+    padding: 24px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--panel);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+  }
+
+  .modal h2 {
+    margin: 0 0 22px;
+    font-size: 20px;
+    font-weight: 600;
+  }
+
+  .field { margin-bottom: 17px; }
+
+  .field label {
+    display: block;
+    margin-bottom: 7px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .field input[type="number"] {
+    width: 100%;
+    padding: 11px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+  }
+
+  .field input:focus { border-color: var(--accent); }
+
+  .color-field input[type="color"] {
+    width: 54px;
+    height: 40px;
+    padding: 3px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg);
+    cursor: pointer;
+  }
+
+  .modal-error {
+    display: none;
+    margin-top: 12px;
+    color: var(--red);
+    font-size: 13px;
+  }
+
+  .modal-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 9px;
+    margin-top: 25px;
+  }
+
+  /* Delete timer */
+
+  .delete-button {
+    display: block;
+    margin-top: 22px;
+    padding: 7px 0;
+    border: none;
+    background: transparent;
+    color: var(--red);
+    font-size: 13px;
+  }
+
+  .delete-button:hover {
+    text-decoration: underline;
+  }
+
+  .delete-button:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+    text-decoration: none;
+  }
+
+  @media (max-width: 400px) {
+    body { padding: 18px 12px; }
+    .timer-content { padding-top: 32px; }
+    .balance { letter-spacing: -2.5px; }
+  }
 </style>
 </head>
 
 <body>
+<div class="app">
 
-<button id="settingsButton">⚙ Settings</button>
+  <nav class="timer-bar" id="timerBar"></nav>
 
-<div id="timer">00:00:00.00</div>
-
-<button id="toggle">SPEND</button>
-
-<div id="settings">
-    <div class="panel">
-        <h2>Settings</h2>
-
-        <label>
-            Accrual rate
-            <input id="rate" type="number" min="0.001"
-                   step="any" value="24">
-            <div class="hint">
-                Real-time seconds per accrued second.
-                Default: 24 (1 hour per 24 hours).
-            </div>
-        </label>
-
-        <label>
-            Maximum accrued time (hours)
-            <input id="cap" type="number" min="0"
-                   step="any" value="7">
-        </label>
-
-        <label>
-            Set current value (minutes)
-            <input id="setValue" type="number" min="0"
-                   step="any" placeholder="Leave empty to keep current value">
-        </label>
-
-        <button class="primary" id="saveSettings">
-            Save settings
-        </button>
-
-        <button id="closeSettings">Cancel</button>
+  <main class="timer-content">
+    <div class="title-row">
+      <h1 class="timer-title" id="timerTitle"></h1>
+      <button class="rename-button" id="renameButton"
+              aria-label="Rename timer" title="Rename timer">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 20h9"></path>
+          <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"></path>
+        </svg>
+      </button>
     </div>
+
+    <div class="balance" id="balance">00:00:00.00</div>
+    <div class="mode-label" id="modeLabel">Accruing time</div>
+
+    <div class="controls">
+      <button class="control-button primary" id="modeButton">SPEND</button>
+    </div>
+
+    <button class="settings-button" id="settingsButton">Settings</button>
+  </main>
+</div>
+
+<!-- Settings dialog -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal">
+    <h2>Timer settings</h2>
+
+    <div class="field">
+      <label for="rateInput">Real seconds per accrued second</label>
+      <input id="rateInput" type="number" min="0.01" step="any">
+    </div>
+
+    <div class="field">
+      <label for="capInput">Maximum balance (hours)</label>
+      <input id="capInput" type="number" min="0" step="any">
+    </div>
+
+    <div class="field">
+      <label for="balanceInput">Current balance (minutes)</label>
+      <input id="balanceInput" type="number" step="any">
+    </div>
+
+    <div class="field">
+      <label for="colorInput">Timer button color</label>
+      <div class="color-field">
+        <input id="colorInput" type="color" value="#405b80">
+      </div>
+    </div>
+
+    <div class="modal-error" id="modalError"></div>
+
+    <div class="modal-buttons">
+      <button type="button" class="control-button small"
+              id="cancelSettings">Cancel</button>
+      <button type="button" class="control-button primary small"
+              id="saveSettings">Save</button>
+    </div>
+
+    <button type="button" class="delete-button" id="deleteTimer">
+      Delete timer
+    </button>
+  </div>
 </div>
 
 <script>
-const STORAGE_KEY = "timeBank";
+(() => {
+  const STORAGE_KEY = "timeBankData";
 
-const DEFAULTS = {
-    value: 0,
-    mode: "accrue",
-    timestamp: Date.now(),
-    rate: 24,
-    cap: 7 * 3600
-};
+  const defaults = {
+    timers: [{
+      id: "timer-1",
+      name: "Timer 1",
+      value: 0,
+      rate: 24,
+      cap: 7,
+      color: "#405b80"
+    }],
+    selectedId: "timer-1",
+    spendTimerId: null,
+    lastUpdated: Date.now()
+  };
 
-let state;
+  let data = loadData();
+  let editingName = false;
+  let deleteArmed = false;
 
-// Load saved state
-try {
-    state = JSON.parse(localStorage.getItem(STORAGE_KEY))
-        || { ...DEFAULTS };
-} catch {
-    state = { ...DEFAULTS };
-}
+  const timerBar = document.getElementById("timerBar");
+  const timerTitle = document.getElementById("timerTitle");
+  const renameButton = document.getElementById("renameButton");
+  const balanceElement = document.getElementById("balance");
+  const modeLabel = document.getElementById("modeLabel");
+  const modeButton = document.getElementById("modeButton");
 
-// Ensure all required properties exist
-state = { ...DEFAULTS, ...state };
+  const modalBackdrop = document.getElementById("modalBackdrop");
+  const rateInput = document.getElementById("rateInput");
+  const capInput = document.getElementById("capInput");
+  const balanceInput = document.getElementById("balanceInput");
+  const colorInput = document.getElementById("colorInput");
+  const modalError = document.getElementById("modalError");
+  const deleteButton = document.getElementById("deleteTimer");
 
-function save() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-}
+  function loadData() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
 
-// Calculate elapsed time since last update
-function update() {
+      if (saved && Array.isArray(saved.timers) && saved.timers.length) {
+        saved.timers.forEach(timer => {
+          timer.value = Number(timer.value) || 0;
+          timer.rate = Number(timer.rate) > 0 ? Number(timer.rate) : 24;
+          timer.cap = Number(timer.cap) >= 0 ? Number(timer.cap) : 7;
+          timer.color = /^#[0-9a-f]{6}$/i.test(timer.color)
+            ? timer.color : "#405b80";
+        });
+
+        if (!saved.timers.some(t => t.id === saved.selectedId)) {
+          saved.selectedId = saved.timers[0].id;
+        }
+
+        // Do not count spending time while the page was closed.
+        saved.spendTimerId = null;
+        saved.lastUpdated = Date.now();
+
+        return saved;
+      }
+    } catch (error) {
+      console.warn("Could not load saved timers:", error);
+    }
+
+    return JSON.parse(JSON.stringify(defaults));
+  }
+
+  function saveData() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      return true;
+    } catch (error) {
+      console.error("Could not save timers:", error);
+      return false;
+    }
+  }
+
+  function getSelectedTimer() {
+    return data.timers.find(t => t.id === data.selectedId);
+  }
+
+  function updateTime() {
     const now = Date.now();
-    const elapsed = Math.max(0, now - state.timestamp) / 1000;
+    const elapsed = Math.max(0, (now - data.lastUpdated) / 1000);
 
-    if (state.mode === "accrue") {
-        state.value += elapsed / state.rate;
-        state.value = Math.min(state.value, state.cap);
-    } else {
-        state.value -= elapsed;
-        state.value = Math.max(0, state.value);
+    if (elapsed > 0) {
+      data.timers.forEach(timer => {
+        if (timer.id === data.spendTimerId) {
+          timer.value -= elapsed;
+        } else {
+          timer.value = Math.min(
+            timer.value + elapsed / timer.rate,
+            timer.cap * 3600
+          );
+        }
+      });
     }
 
-    state.timestamp = now;
-}
+    data.lastUpdated = now;
+  }
 
-// Format seconds as HH:MM:SS.hh
-function formatTime(seconds) {
-    seconds = Math.round(Math.max(0, seconds) * 100) / 100;
+  function formatTime(seconds) {
+    const negative = seconds < 0;
+    const totalHundredths = Math.round(Math.abs(seconds) * 100);
 
-    const h = Math.floor(seconds / 3600);
-    const m = Math.floor((seconds % 3600) / 60);
-    const s = Math.floor(seconds % 60);
-    const hundredths = Math.round((seconds % 1) * 100);
+    const hundredths = totalHundredths % 100;
+    const totalSeconds = Math.floor(totalHundredths / 100);
+    const secs = totalSeconds % 60;
+    const totalMinutes = Math.floor(totalSeconds / 60);
+    const mins = totalMinutes % 60;
+    const hours = Math.floor(totalMinutes / 60);
 
-    return [
-        h,
-        m,
-        s
-    ].map(n => String(n).padStart(2, "0")).join(":")
-     + "." + String(hundredths).padStart(2, "0");
-}
+    const formatted =
+      String(hours).padStart(2, "0") + ":" +
+      String(mins).padStart(2, "0") + ":" +
+      String(secs).padStart(2, "0") + "." +
+      String(hundredths).padStart(2, "0");
 
-// Refresh display
-function render() {
-    update();
+    return (negative ? "−" : "") + formatted;
+  }
 
-    document.getElementById("timer").textContent =
-        formatTime(state.value);
+  function renderTabs() {
+    timerBar.innerHTML = "";
 
-    const button = document.getElementById("toggle");
+    data.timers.forEach(timer => {
+      const button = document.createElement("button");
+      const isSpending = timer.id === data.spendTimerId;
 
-    if (state.mode === "accrue") {
-        button.textContent = "SPEND";
-        button.classList.remove("accrue");
-    } else {
-        button.textContent = "ACCRUE";
-        button.classList.add("accrue");
-    }
+      button.className = "timer-tab" +
+        (timer.id === data.selectedId ? " active" : "") +
+        (isSpending ? " spending" : "");
 
-    save();
-}
+      button.style.backgroundColor = timer.color;
+      button.title = isSpending
+        ? timer.name + " — currently spending"
+        : timer.name;
 
-// Toggle between modes
-document.getElementById("toggle").addEventListener("click", () => {
-    update();
+      const name = document.createElement("span");
+      name.textContent = timer.name;
 
-    state.mode =
-        state.mode === "accrue" ? "spend" : "accrue";
+      const dot = document.createElement("span");
+      dot.className = "spending-dot";
 
-    state.timestamp = Date.now();
+      button.appendChild(name);
+      button.appendChild(dot);
 
-    save();
-    render();
-});
-
-// Settings dialog
-const settings = document.getElementById("settings");
-
-document.getElementById("settingsButton")
-    .addEventListener("click", () => {
-        update();
-
-        document.getElementById("rate").value = state.rate;
-        document.getElementById("cap").value = state.cap / 3600;
-        document.getElementById("setValue").value = "";
-
-        settings.style.display = "flex";
-        save();
-    });
-
-document.getElementById("closeSettings")
-    .addEventListener("click", () => {
-        settings.style.display = "none";
-    });
-
-// Save settings
-document.getElementById("saveSettings")
-    .addEventListener("click", () => {
-        const rate = Number(document.getElementById("rate").value);
-        const cap = Number(document.getElementById("cap").value);
-        const setValue = document.getElementById("setValue").value;
-
-        if (!Number.isFinite(rate) || rate <= 0 ||
-            !Number.isFinite(cap) || cap < 0) {
-            alert("Please enter valid settings.");
-            return;
-        }
-
-        // Apply current elapsed time using old settings first
-        update();
-
-        state.rate = rate;
-        state.cap = cap * 3600;
-
-        if (setValue !== "") {
-            const value = Number(setValue);
-
-            if (!Number.isFinite(value) || value < 0) {
-                alert("Please enter a valid accrued value.");
-                return;
-            }
-
-            state.value = value * 60;
-        }
-
-        state.value = Math.min(state.value, state.cap);
-        state.timestamp = Date.now();
-
-        save();
-        settings.style.display = "none";
+      button.addEventListener("click", () => {
+        updateTime();
+        data.selectedId = timer.id;
+        saveData();
         render();
+      });
+
+      timerBar.appendChild(button);
     });
 
-// When the page is closed, switch to accrual mode.
-window.addEventListener("pagehide", () => {
-    update();
+    const addButton = document.createElement("button");
+    addButton.className = "add-button";
+    addButton.textContent = "+";
+    addButton.title = "Add timer";
+    addButton.setAttribute("aria-label", "Add timer");
+    addButton.addEventListener("click", addTimer);
 
-    state.mode = "accrue";
-    state.timestamp = Date.now();
+    timerBar.appendChild(addButton);
+  }
 
-    save();
-});
+  function renderTitle() {
+    if (!editingName) {
+      timerTitle.textContent = getSelectedTimer().name;
+    }
+  }
 
-// Recover from a previous session.
-if (state.mode === "spend") {
-    state.mode = "accrue";
-    state.timestamp = Date.now();
-    save();
-}
+  function renderBalance() {
+    const timer = getSelectedTimer();
 
-// Initial render
-render();
+    balanceElement.textContent = formatTime(timer.value);
+    balanceElement.classList.toggle("negative", timer.value < 0);
 
-// Update display every 20 milliseconds
-setInterval(render, 20);
+    const isSpending = data.spendTimerId === timer.id;
 
+    modeButton.textContent = isSpending ? "ACCRUE" : "SPEND";
+    modeLabel.textContent = isSpending
+      ? "Spending time"
+      : "Accruing time";
+
+    modeLabel.classList.toggle("spending", isSpending);
+  }
+
+  function render() {
+    renderTabs();
+    renderTitle();
+    renderBalance();
+  }
+
+  function addTimer() {
+    updateTime();
+
+    const timer = {
+      id: "timer-" + Date.now(),
+      name: "Timer " + (data.timers.length + 1),
+      value: 0,
+      rate: 24,
+      cap: 7,
+      color: "#405b80"
+    };
+
+    data.timers.push(timer);
+    data.selectedId = timer.id;
+
+    saveData();
+    render();
+  }
+
+  function startRename() {
+    if (editingName) return;
+
+    editingName = true;
+
+    const timer = getSelectedTimer();
+    const input = document.createElement("input");
+
+    input.className = "rename-input";
+    input.type = "text";
+    input.value = timer.name;
+    input.maxLength = 40;
+    input.setAttribute("aria-label", "Timer name");
+
+    timerTitle.replaceWith(input);
+    renameButton.style.display = "none";
+
+    function finish(save) {
+      if (!editingName) return;
+      editingName = false;
+
+      if (save && input.value.trim()) {
+        timer.name = input.value.trim();
+      }
+
+      input.replaceWith(timerTitle);
+      renameButton.style.display = "";
+      render();
+      saveData();
+    }
+
+    input.addEventListener("keydown", event => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        finish(true);
+      } else if (event.key === "Escape") {
+        finish(false);
+      }
+    });
+
+    input.addEventListener("blur", () => finish(true));
+
+    input.focus();
+    input.select();
+  }
+
+  function toggleMode() {
+    updateTime();
+
+    const timer = getSelectedTimer();
+
+    if (data.spendTimerId === timer.id) {
+      data.spendTimerId = null;
+    } else {
+      data.spendTimerId = timer.id;
+    }
+
+    saveData();
+    render();
+  }
+
+  function openSettings() {
+    updateTime();
+
+    const timer = getSelectedTimer();
+
+    rateInput.value = timer.rate;
+    capInput.value = timer.cap;
+    balanceInput.value = (timer.value / 60).toFixed(2);
+    colorInput.value = timer.color;
+    modalError.style.display = "none";
+
+    deleteArmed = false;
+    deleteButton.textContent = "Delete timer";
+
+    deleteButton.disabled = data.timers.length <= 1;
+    deleteButton.title = data.timers.length <= 1
+      ? "At least one timer must remain"
+      : "";
+
+    modalBackdrop.classList.add("open");
+  }
+
+  function closeSettings() {
+    modalBackdrop.classList.remove("open");
+    deleteArmed = false;
+    deleteButton.textContent = "Delete timer";
+  }
+
+  function saveSettings() {
+    const rate = Number(rateInput.value);
+    const cap = Number(capInput.value);
+    const balance = Number(balanceInput.value);
+    const color = colorInput.value;
+
+    if (!rateInput.value || !Number.isFinite(rate) || rate <= 0) {
+      showError("Enter a rate greater than zero.");
+      return;
+    }
+
+    if (capInput.value === "" || !Number.isFinite(cap) || cap < 0) {
+      showError("Enter a valid cap of zero or more hours.");
+      return;
+    }
+
+    if (balanceInput.value === "" || !Number.isFinite(balance)) {
+      showError("Enter a valid current balance.");
+      return;
+    }
+
+    if (!/^#[0-9a-f]{6}$/i.test(color)) {
+      showError("Choose a valid color.");
+      return;
+    }
+
+    updateTime();
+
+    const timer = getSelectedTimer();
+
+    timer.rate = rate;
+    timer.cap = cap;
+    timer.value = balance * 60;
+    timer.color = color;
+
+    // Apply the cap immediately, but allow negative balances.
+    timer.value = Math.min(timer.value, timer.cap * 3600);
+
+    if (!saveData()) {
+      showError("Could not save. Check browser storage settings.");
+      return;
+    }
+
+    closeSettings();
+    render();
+  }
+
+  function deleteSelectedTimer() {
+    if (data.timers.length <= 1) {
+      showError("You must keep at least one timer.");
+      return;
+    }
+
+    // First tap arms deletion; second tap confirms it.
+    if (!deleteArmed) {
+      deleteArmed = true;
+      deleteButton.textContent = "Tap again to confirm deletion";
+      return;
+    }
+
+    const timer = getSelectedTimer();
+
+    updateTime();
+
+    data.timers = data.timers.filter(t => t.id !== timer.id);
+
+    if (data.spendTimerId === timer.id) {
+      data.spendTimerId = null;
+    }
+
+    data.selectedId = data.timers[0].id;
+
+    saveData();
+    closeSettings();
+    render();
+  }
+
+  function showError(message) {
+    modalError.textContent = message;
+    modalError.style.display = "block";
+  }
+
+  modeButton.addEventListener("click", toggleMode);
+
+  document.getElementById("settingsButton")
+    .addEventListener("click", openSettings);
+
+  renameButton.addEventListener("click", startRename);
+
+  document.getElementById("cancelSettings")
+    .addEventListener("click", closeSettings);
+
+  document.getElementById("saveSettings")
+    .addEventListener("click", saveSettings);
+
+  deleteButton.addEventListener("click", deleteSelectedTimer);
+
+  modalBackdrop.addEventListener("click", event => {
+    if (event.target === modalBackdrop) closeSettings();
+  });
+
+  window.addEventListener("pagehide", () => {
+    updateTime();
+    data.spendTimerId = null;
+    data.lastUpdated = Date.now();
+    saveData();
+  });
+
+  // Refresh the displayed balance frequently.
+  setInterval(() => {
+    updateTime();
+    renderBalance();
+  }, 20);
+
+  // Persist periodically, without rebuilding the timer buttons.
+  setInterval(saveData, 1000);
+
+  render();
+})();
 </script>
 </body>
 </html>
